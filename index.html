@@ -1,0 +1,2515 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>7-String Fretboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #111118;
+  --panel: #16161f;
+  --border: #2a2a3a;
+  --accent: #f0a500;
+  --accent2: #e05c00;
+  --root: #e03030;
+  --note: #d4850a;
+  --text: #e8e8f0;
+  --muted: #6a6a80;
+  --wood: #3d2b1a;
+  --wood2: #2a1d0f;
+  --fret: #8a7a60;
+  --inlay: #c8b89a;
+  --nut: #d4c4a0;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Background texture */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: 
+    radial-gradient(ellipse at 20% 50%, rgba(240,165,0,0.03) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 20%, rgba(224,92,0,0.03) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app {
+  position: relative;
+  z-index: 1;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 20px 24px 40px;
+}
+
+/* HEADER */
+header {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 28px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+header h1 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.6rem;
+  letter-spacing: 3px;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.subtitle {
+  font-size: 0.7rem;
+  color: var(--muted);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.scale-label {
+  margin-left: auto;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.8rem;
+  letter-spacing: 2px;
+  color: var(--text);
+}
+
+.scale-label span {
+  color: var(--accent);
+}
+
+/* CONTROLS */
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.control-group {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px 16px;
+}
+
+.control-group label {
+  display: block;
+  font-size: 0.6rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.btn-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  padding: 5px 9px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  letter-spacing: 0.5px;
+}
+
+.btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #000;
+  font-weight: 600;
+}
+
+/* FRETBOARD WRAPPER */
+.fretboard-wrapper {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px 16px;
+  overflow-x: auto;
+  margin-bottom: 20px;
+}
+
+.fret-numbers {
+  display: flex;
+  margin-bottom: 8px;
+  margin-left: 36px;
+}
+
+.fret-num {
+  font-size: 0.6rem;
+  color: var(--muted);
+  text-align: center;
+  flex-shrink: 0;
+}
+
+/* FRETBOARD */
+.fretboard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.string-row {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  position: relative;
+}
+
+.string-name {
+  width: 36px;
+  text-align: center;
+  font-size: 0.7rem;
+  color: var(--muted);
+  letter-spacing: 1px;
+  flex-shrink: 0;
+  font-weight: 600;
+}
+
+.string-line {
+  position: absolute;
+  left: 36px;
+  right: 0;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Individual fret cells */
+.fret-cells {
+  display: flex;
+  flex: 1;
+  position: relative;
+}
+
+.fret-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: default;
+}
+
+/* String line inside cell */
+.fret-cell::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--fret);
+  z-index: 1;
+}
+
+/* Fret wire (right border) */
+.fret-cell::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--fret);
+  z-index: 2;
+}
+
+/* Nut (fret 0) */
+.fret-cell.nut::after {
+  width: 5px;
+  background: var(--nut);
+}
+
+/* Note circle */
+.note-circle {
+  position: relative;
+  z-index: 10;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.58rem;
+  font-weight: 600;
+  cursor: default;
+  transition: all 0.2s ease;
+  letter-spacing: 0;
+}
+
+.note-circle.root-note {
+  background: var(--root);
+  color: #fff;
+  box-shadow: 0 0 12px rgba(224,48,48,0.6), 0 0 4px rgba(224,48,48,0.8);
+  width: 30px;
+  height: 30px;
+  font-size: 0.62rem;
+}
+
+.note-circle.scale-note {
+  background: var(--note);
+  color: #000;
+  box-shadow: 0 0 8px rgba(212,133,10,0.4);
+}
+
+.note-circle.hidden {
+  display: none;
+}
+
+/* INLAYS */
+.inlays {
+  display: flex;
+  margin-left: 36px;
+  margin-top: 6px;
+  pointer-events: none;
+}
+
+.inlay-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 12px;
+}
+
+.inlay-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--inlay);
+  opacity: 0.5;
+}
+
+.inlay-double {
+  display: flex;
+  gap: 6px;
+}
+
+.inlay-double .inlay-dot {
+  opacity: 0.6;
+}
+
+/* LEGEND */
+.legend {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  padding: 12px 0;
+  font-size: 0.62rem;
+  color: var(--muted);
+  letter-spacing: 1px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.legend-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+
+.legend-dot.root { background: var(--root); box-shadow: 0 0 8px rgba(224,48,48,0.5); }
+.legend-dot.scale { background: var(--note); }
+
+/* SCALE INFO */
+.scale-info {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px 16px;
+  font-size: 0.65rem;
+  color: var(--muted);
+  letter-spacing: 1px;
+}
+
+.scale-info span { color: var(--accent); }
+
+/* CHORDS SECTION */
+.chords-section {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin-top: 20px;
+}
+
+.chords-section h2 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.1rem;
+  letter-spacing: 3px;
+  color: var(--accent);
+  margin-bottom: 14px;
+}
+
+.chords-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.chord-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px 14px;
+  min-width: 110px;
+  flex: 1;
+  transition: border-color 0.15s;
+}
+
+.chord-card:hover {
+  border-color: var(--accent);
+}
+
+.chord-degree {
+  font-size: 0.58rem;
+  letter-spacing: 2px;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.chord-roman {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.3rem;
+  letter-spacing: 1px;
+  line-height: 1;
+  margin-bottom: 3px;
+}
+
+.chord-roman.major-chord { color: var(--accent); }
+.chord-roman.minor-chord { color: #6ab0ff; }
+.chord-roman.dim-chord   { color: #c060c0; }
+.chord-roman.aug-chord   { color: #60c090; }
+.chord-roman.other-chord { color: var(--text); }
+
+.chord-name {
+  font-size: 0.68rem;
+  color: var(--text);
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+
+.chord-notes {
+  font-size: 0.56rem;
+  color: var(--muted);
+  letter-spacing: 0.5px;
+  line-height: 1.5;
+}
+
+.chord-notes span {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.no-chords {
+  font-size: 0.65rem;
+  color: var(--muted);
+  letter-spacing: 1px;
+  padding: 8px 0;
+}
+
+/* CHORD VOICING POPUP */
+.chord-card {
+  cursor: pointer;
+  position: relative;
+}
+
+.chord-card.active-card {
+  border-color: var(--accent);
+  background: #1a1a25;
+}
+
+.voicing-popup {
+  display: none;
+  position: fixed;
+  z-index: 1000;
+  background: #12121c;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  padding: 16px 18px 18px;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.8), 0 0 20px rgba(240,165,0,0.1);
+  min-width: 340px;
+  max-width: 420px;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.voicing-popup.visible { display: block; }
+
+.popup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.popup-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.4rem;
+  letter-spacing: 2px;
+  color: var(--accent);
+}
+
+.popup-subtitle {
+  font-size: 0.58rem;
+  color: var(--muted);
+  letter-spacing: 1px;
+  margin-top: 2px;
+}
+
+.popup-close {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.popup-close:hover { border-color: var(--accent); color: var(--accent); }
+
+.voicings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.voicing-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+
+.voicing-label {
+  font-size: 0.58rem;
+  color: var(--muted);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.mini-fretboard {
+  display: block;
+  width: 100%;
+}
+
+.no-voicings {
+  font-size: 0.62rem;
+  color: var(--muted);
+  padding: 8px 0;
+  letter-spacing: 1px;
+}
+
+/* ARPEGGIO RIFF SECTION */
+.riff-section {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin-top: 20px;
+}
+
+.riff-section h2 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.1rem;
+  letter-spacing: 3px;
+  color: #60c090;
+  margin-bottom: 6px;
+}
+
+.riff-desc {
+  font-size: 0.6rem;
+  color: var(--muted);
+  letter-spacing: 1px;
+  margin-bottom: 14px;
+}
+
+.riff-controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  align-items: center;
+}
+
+.riff-controls label {
+  font-size: 0.58rem;
+  color: var(--muted);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-right: 4px;
+}
+
+.riff-chord-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.riff-chord-tab {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 5px 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.riff-chord-tab:hover { border-color: #60c090; color: #60c090; }
+.riff-chord-tab.active { background: #1a2a20; border-color: #60c090; color: #60c090; font-weight: 600; }
+
+.riff-patterns-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 14px;
+}
+
+.riff-pattern-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px 14px;
+  transition: border-color 0.15s;
+}
+
+.riff-pattern-card:hover { border-color: #60c090; }
+
+.riff-pattern-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+
+.riff-pattern-name {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1rem;
+  letter-spacing: 1.5px;
+  color: #60c090;
+  line-height: 1;
+}
+
+.riff-pattern-type {
+  font-size: 0.55rem;
+  color: var(--muted);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-top: 3px;
+}
+
+.riff-pattern-badge {
+  font-size: 0.5rem;
+  padding: 3px 6px;
+  border-radius: 3px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  background: #1a2020;
+  border: 1px solid #305040;
+  color: #60c090;
+}
+
+/* TAB display */
+.tab-display {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  line-height: 1.8;
+  overflow-x: auto;
+  padding: 8px 10px;
+  background: #0d0d14;
+  border-radius: 4px;
+  border: 1px solid #1e1e2e;
+  color: #9090b0;
+  white-space: pre;
+}
+
+.tab-display .tab-string-name { color: #4a4a60; }
+.tab-display .tab-note { color: #d4850a; }
+.tab-display .tab-root { color: #e03030; font-weight: 700; }
+.tab-display .tab-open { color: #60c090; }
+
+.riff-pattern-notes {
+  margin-top: 8px;
+  font-size: 0.55rem;
+  color: var(--muted);
+  letter-spacing: 0.5px;
+  line-height: 1.6;
+  font-style: italic;
+}
+
+
+/* GALOPE PATTERNS SECTION */
+.galope-section {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin-top: 20px;
+}
+
+.galope-section h2 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.1rem;
+  letter-spacing: 3px;
+  color: #a060e0;
+  margin-bottom: 6px;
+}
+
+.galope-desc {
+  font-size: 0.6rem;
+  color: var(--muted);
+  letter-spacing: 1px;
+  margin-bottom: 16px;
+}
+
+.galope-filters {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  align-items: flex-start;
+}
+
+.galope-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.galope-filter-group label {
+  font-size: 0.55rem;
+  color: var(--muted);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.galope-filter-btns {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.gbtn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  padding: 4px 9px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.5px;
+}
+.gbtn:hover { border-color: #a060e0; color: #a060e0; }
+.gbtn.active { background: #1e1030; border-color: #a060e0; color: #a060e0; font-weight: 600; }
+
+.galope-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 14px;
+}
+
+.galope-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px 14px;
+  transition: border-color 0.15s;
+}
+
+.galope-card:hover { border-color: #a060e0; }
+
+.galope-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+
+.galope-card-name {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1rem;
+  letter-spacing: 1.5px;
+  color: #a060e0;
+  line-height: 1;
+}
+
+.galope-card-sub {
+  font-size: 0.55rem;
+  color: var(--muted);
+  letter-spacing: 1px;
+  margin-top: 3px;
+}
+
+.galope-badges {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.galope-badge {
+  font-size: 0.48rem;
+  padding: 2px 5px;
+  border-radius: 3px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.gbadge-pm   { background: #1a1030; border: 1px solid #603090; color: #a060e0; }
+.gbadge-open { background: #0d1a10; border: 1px solid #305040; color: #60c090; }
+.gbadge-alt  { background: #1a1010; border: 1px solid #603030; color: #e06060; }
+.gbadge-odd  { background: #1a1520; border: 1px solid #504060; color: #c090e0; }
+
+.galope-tab {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  line-height: 1.9;
+  overflow-x: auto;
+  padding: 8px 10px;
+  background: #0d0d14;
+  border-radius: 4px;
+  border: 1px solid #1e1e2e;
+  color: #9090b0;
+  white-space: pre;
+  margin-bottom: 8px;
+}
+
+.galope-legend {
+  font-size: 0.52rem;
+  color: #504060;
+  letter-spacing: 0.5px;
+  line-height: 1.7;
+}
+
+.galope-legend b { color: #a060e0; }
+.galope-legend span { color: #60c090; }
+
+.galope-hint {
+  margin-top: 6px;
+  font-size: 0.54rem;
+  color: var(--muted);
+  letter-spacing: 0.5px;
+  line-height: 1.6;
+  font-style: italic;
+}
+
+
+  .controls { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 600px) {
+  .controls { grid-template-columns: 1fr; }
+  header h1 { font-size: 1.8rem; }
+  .chord-card { min-width: 80px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>FRETBOARD</h1>
+      <div class="subtitle">7-String Guitar Visualizer</div>
+    </div>
+    <div class="scale-label" id="scaleLabel"><span>E</span> Natural Minor</div>
+  </header>
+
+  <div class="controls">
+    <!-- ROOT NOTE -->
+    <div class="control-group">
+      <label>Root Note</label>
+      <div class="btn-grid" id="noteSelector"></div>
+    </div>
+
+    <!-- SCALE / MODE -->
+    <div class="control-group" style="grid-column: span 2;">
+      <label>Scale / Mode</label>
+      <div class="btn-grid" id="scaleSelector"></div>
+    </div>
+
+    <!-- TUNING -->
+    <div class="control-group" style="grid-column: span 3;">
+      <label>Tuning — 7 Strings (Low → High)</label>
+      <div class="btn-grid" id="tuningSelector"></div>
+    </div>
+  </div>
+
+  <div class="fretboard-wrapper">
+    <div class="fret-numbers" id="fretNumbers"></div>
+    <div class="fretboard" id="fretboard"></div>
+    <div class="inlays" id="inlays"></div>
+  </div>
+
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot root"></div> Root (1st degree)</div>
+      <div class="legend-item"><div class="legend-dot scale"></div> Scale notes</div>
+    </div>
+    <div class="scale-info" id="scaleInfo">Notes: —</div>
+  </div>
+
+  <div class="chords-section">
+    <h2>DIATONIC CHORDS <span style="font-size:0.65rem;color:var(--muted);font-family:'JetBrains Mono',monospace;letter-spacing:1px;font-weight:400;">— click para ver voicings</span></h2>
+    <div class="chords-grid" id="chordsGrid"></div>
+  </div>
+
+  <!-- VOICING POPUP -->
+  <div class="voicing-popup" id="voicingPopup">
+    <div class="popup-header">
+      <div>
+        <div class="popup-title" id="popupTitle">—</div>
+        <div class="popup-subtitle" id="popupSubtitle">—</div>
+      </div>
+      <button class="popup-close" id="popupClose">✕</button>
+    </div>
+    <div class="voicings-list" id="voicingsList"></div>
+  </div>
+
+  <!-- ARPEGGIO RIFF PATTERNS -->
+  <div class="riff-section">
+    <h2>ARPEGGIO RIFF PATTERNS <span style="font-size:0.65rem;color:#305040;font-family:'JetBrains Mono',monospace;letter-spacing:1px;font-weight:400;">— metalcore / clean riffs</span></h2>
+    <div class="riff-desc">Patrones de arpeggio con power chords, 7ª, 9ª y extensiones — adaptados a la afinación y escala actuales</div>
+    <div class="riff-controls">
+      <label>Acorde:</label>
+      <div class="riff-chord-tabs" id="riffChordTabs"></div>
+    </div>
+    <div class="riff-patterns-grid" id="riffPatternsGrid"></div>
+  </div>
+
+  <!-- GALOPE PATTERNS -->
+  <div class="galope-section">
+    <h2>GALOPE PATTERNS <span style="font-size:0.65rem;color:#503070;font-family:'JetBrains Mono',monospace;letter-spacing:1px;font-weight:400;">— 4/4 palm mute combinations</span></h2>
+    <div class="galope-desc">Combinaciones rítmicas en 4/4 con palm mute, cuerdas abiertas y variaciones de galope — nota raíz calculada según afinación</div>
+    <div class="galope-filters">
+      <div class="galope-filter-group">
+        <label>Complejidad</label>
+        <div class="galope-filter-btns" id="galopeLevelFilter">
+          <button class="gbtn active" data-level="all">Todos</button>
+          <button class="gbtn" data-level="basic">Básico</button>
+          <button class="gbtn" data-level="mid">Medio</button>
+          <button class="gbtn" data-level="adv">Avanzado</button>
+        </div>
+      </div>
+      <div class="galope-filter-group">
+        <label>Tipo</label>
+        <div class="galope-filter-btns" id="galopeTypeFilter">
+          <button class="gbtn active" data-type="all">Todos</button>
+          <button class="gbtn" data-type="pm">P.M. puro</button>
+          <button class="gbtn" data-type="open">Con abierta</button>
+          <button class="gbtn" data-type="mixed">Mixto</button>
+        </div>
+      </div>
+      <div class="galope-filter-group">
+        <label>Cuerda raíz</label>
+        <div class="galope-filter-btns" id="galopeStringFilter"></div>
+      </div>
+    </div>
+    <div class="galope-grid" id="galopeGrid"></div>
+  </div>
+</div>
+
+<script>
+// ─── MUSIC DATA ────────────────────────────────────────────────────────────────
+
+const NOTES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const NOTE_DISPLAY = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+
+const SCALES = {
+  'Major':            { intervals: [0,2,4,5,7,9,11], label: 'Major (Ionian)' },
+  'Natural Minor':    { intervals: [0,2,3,5,7,8,10], label: 'Natural Minor (Aeolian)' },
+  'Harmonic Minor':   { intervals: [0,2,3,5,7,8,11], label: 'Harmonic Minor' },
+  'Melodic Minor':    { intervals: [0,2,3,5,7,9,11], label: 'Melodic Minor' },
+  'Chromatic':        { intervals: [0,1,2,3,4,5,6,7,8,9,10,11], label: 'Chromatic' },
+  'Pentatonic Maj':   { intervals: [0,2,4,7,9], label: 'Pentatonic Major' },
+  'Pentatonic Min':   { intervals: [0,3,5,7,10], label: 'Pentatonic Minor' },
+  'Blues':            { intervals: [0,3,5,6,7,10], label: 'Blues' },
+  'Dorian':           { intervals: [0,2,3,5,7,9,10], label: 'Dorian' },
+  'Phrygian':         { intervals: [0,1,3,5,7,8,10], label: 'Phrygian' },
+  'Lydian':           { intervals: [0,2,4,6,7,9,11], label: 'Lydian' },
+  'Mixolydian':       { intervals: [0,2,4,5,7,9,10], label: 'Mixolydian' },
+  'Locrian':          { intervals: [0,1,3,5,6,8,10], label: 'Locrian' },
+  'Lydian Dom':       { intervals: [0,2,4,6,7,9,10], label: 'Lydian Dominant' },
+  'Phrygian Dom':     { intervals: [0,1,4,5,7,8,10], label: 'Phrygian Dominant' },
+  'Dim (whole-half)': { intervals: [0,2,3,5,6,8,9,11], label: 'Diminished (W-H)' },
+  'Dim (half-whole)': { intervals: [0,1,3,4,6,7,9,10], label: 'Diminished (H-W)' },
+  'Whole Tone':       { intervals: [0,2,4,6,8,10], label: 'Whole Tone' },
+  'Hungarian Minor':  { intervals: [0,2,3,6,7,8,11], label: 'Hungarian Minor' },
+  'Arabic':           { intervals: [0,1,4,5,7,8,11], label: 'Arabic (Double Harm.)' },
+  'Ultra Locrian':    { intervals: [0,1,3,4,6,8,9],  label: 'Ultra Locrian' },
+};
+
+// Tunings: array of 7 strings LOW→HIGH, each = note index + octave info
+// We store semitone offsets from C0 for easy calculation
+const noteToMidi = (name, octave) => NOTES.indexOf(name) + (octave + 1) * 12;
+
+const TUNINGS = {
+  'B Standard':       ['B','E','A','D','G','B','E'],
+  'A Standard':       ['A','D','G','C','F','A','D'],
+  'Drop A':           ['A','E','A','D','G','B','E'],
+  'Drop G#':          ['G#','D#','G#','C#','F#','A#','D#'],
+  'Drop G':           ['G','D','G','C','F','A','D'],
+  'Drop F#':          ['F#','C#','F#','B','E','G#','C#'],
+  'Drop C Low G':     ['G','C','G','C','F','A','D'],
+  'Drop C# Low G#':   ['G#','C#','G#','C#','F#','A#','D#'],
+  'Drop D Low A':     ['A','D','A','D','G','B','E'],
+};
+
+// Default: 7-string standard (B E A D G B E)
+const DEFAULT_TUNING = ['B','E','A','D','G','B','E'];
+
+// ─── STATE ─────────────────────────────────────────────────────────────────────
+let state = {
+  root: 'E',
+  scale: 'Natural Minor',
+  tuning: [...DEFAULT_TUNING],
+  tuningName: 'B Standard',
+  frets: 24,
+};
+
+// ─── COMPUTE ───────────────────────────────────────────────────────────────────
+function getScaleNotes(root, scaleName) {
+  const rootIdx = NOTES.indexOf(root);
+  const intervals = SCALES[scaleName].intervals;
+  return intervals.map(i => NOTES[(rootIdx + i) % 12]);
+}
+
+function isInScale(noteName, scaleNotes) {
+  return scaleNotes.includes(noteName);
+}
+
+function getFretNote(openNote, fret) {
+  const openIdx = NOTES.indexOf(openNote);
+  return NOTES[(openIdx + fret) % 12];
+}
+
+// ─── RENDER ────────────────────────────────────────────────────────────────────
+const FRET_WIDTHS = [56]; // fret 0 = nut, wider
+for (let i = 1; i <= 24; i++) {
+  const w = Math.round(56 * Math.pow(0.944, i - 1));
+  FRET_WIDTHS.push(Math.max(w, 32));
+}
+
+function renderFretNumbers() {
+  const el = document.getElementById('fretNumbers');
+  el.innerHTML = '';
+  FRET_WIDTHS.forEach((w, i) => {
+    const d = document.createElement('div');
+    d.className = 'fret-num';
+    d.style.width = w + 'px';
+    d.textContent = i === 0 ? '' : i;
+    el.appendChild(d);
+  });
+}
+
+function renderInlays() {
+  const INLAY_FRETS = [3,5,7,9,12,15,17,19,21,24];
+  const DOUBLE_FRETS = [12, 24];
+  const el = document.getElementById('inlays');
+  el.innerHTML = '';
+  FRET_WIDTHS.forEach((w, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'inlay-cell';
+    cell.style.width = w + 'px';
+    if (INLAY_FRETS.includes(i)) {
+      if (DOUBLE_FRETS.includes(i)) {
+        const d = document.createElement('div');
+        d.className = 'inlay-double';
+        d.innerHTML = '<div class="inlay-dot"></div><div class="inlay-dot"></div>';
+        cell.appendChild(d);
+      } else {
+        const d = document.createElement('div');
+        d.className = 'inlay-dot';
+        cell.appendChild(d);
+      }
+    }
+    el.appendChild(cell);
+  });
+}
+
+function renderFretboard() {
+  const fb = document.getElementById('fretboard');
+  fb.innerHTML = '';
+  const scaleNotes = getScaleNotes(state.root, state.scale);
+  const strings = [...state.tuning].reverse(); // high → low for display (top = high E)
+  const stringNames = [...strings]; // for display
+
+  strings.forEach((openNote, sIdx) => {
+    const row = document.createElement('div');
+    row.className = 'string-row';
+
+    // String name
+    const sn = document.createElement('div');
+    sn.className = 'string-name';
+    sn.textContent = openNote;
+    row.appendChild(sn);
+
+    const cells = document.createElement('div');
+    cells.className = 'fret-cells';
+
+    for (let f = 0; f <= state.frets; f++) {
+      const cell = document.createElement('div');
+      cell.className = 'fret-cell' + (f === 0 ? ' nut' : '');
+      const w = FRET_WIDTHS[f];
+      cell.style.width = w + 'px';
+      cell.style.height = '52px';
+
+      // String thickness based on string index (sIdx 0 = high, last = low)
+      const strThick = 1 + (strings.length - 1 - sIdx) * 0.35;
+      cell.style.setProperty('--str-h', strThick + 'px');
+
+      // String line
+      cell.style.cssText += `
+        --str-h: ${strThick}px;
+      `;
+
+      // Override ::before height via inline style trick
+      const stLine = document.createElement('div');
+      stLine.style.cssText = `
+        position:absolute; left:0; right:0; top:50%; transform:translateY(-50%);
+        height:${strThick}px; background:#7a6a50; z-index:1;
+        ${f === 0 ? 'left:0;' : ''}
+      `;
+      cell.appendChild(stLine);
+
+      // Fret wire
+      if (f > 0) {
+        const fw = document.createElement('div');
+        fw.style.cssText = `
+          position:absolute; right:0; top:4px; bottom:4px; width:2px;
+          background: linear-gradient(180deg, #a09070, #706050, #a09070);
+          border-radius:1px; z-index:2;
+        `;
+        cell.appendChild(fw);
+      } else {
+        // Nut
+        const nut = document.createElement('div');
+        nut.style.cssText = `
+          position:absolute; right:0; top:2px; bottom:2px; width:5px;
+          background: linear-gradient(180deg, #e0d0b0, #c0b090, #e0d0b0);
+          border-radius:1px; z-index:2;
+        `;
+        cell.appendChild(nut);
+      }
+
+      // Note
+      const noteName = getFretNote(openNote, f);
+      const inScale = isInScale(noteName, scaleNotes);
+      const isRoot = noteName === state.root;
+
+      if (inScale) {
+        const nc = document.createElement('div');
+        nc.className = 'note-circle ' + (isRoot ? 'root-note' : 'scale-note');
+        nc.textContent = noteName;
+        nc.style.zIndex = 10;
+        cell.appendChild(nc);
+      }
+
+      cells.appendChild(cell);
+    }
+
+    row.appendChild(cells);
+    fb.appendChild(row);
+  });
+}
+
+function renderScaleInfo() {
+  const scaleNotes = getScaleNotes(state.root, state.scale);
+  const label = document.getElementById('scaleLabel');
+  label.innerHTML = `<span>${state.root}</span> ${SCALES[state.scale].label}`;
+  const info = document.getElementById('scaleInfo');
+  info.innerHTML = `Notes: <span>${scaleNotes.join(' — ')}</span>`;
+}
+
+// ─── DIATONIC CHORDS ───────────────────────────────────────────────────────────
+
+// Roman numerals
+const ROMAN = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+
+// Determine triad quality from intervals between root, 3rd, 5th (in semitones from chord root)
+function getTriadQuality(third, fifth) {
+  if (third === 4 && fifth === 7) return 'major';
+  if (third === 3 && fifth === 7) return 'minor';
+  if (third === 3 && fifth === 6) return 'dim';
+  if (third === 4 && fifth === 8) return 'aug';
+  return 'other';
+}
+
+// Get 7th quality
+function get7thQuality(third, fifth, seventh) {
+  const base = getTriadQuality(third, fifth);
+  if (base === 'major' && seventh === 11) return 'maj7';
+  if (base === 'major' && seventh === 10) return '7';
+  if (base === 'minor' && seventh === 10) return 'm7';
+  if (base === 'minor' && seventh === 11) return 'mMaj7';
+  if (base === 'dim'   && seventh === 9)  return 'dim7';
+  if (base === 'dim'   && seventh === 10) return 'm7b5';
+  if (base === 'aug'   && seventh === 11) return 'augMaj7';
+  if (base === 'aug'   && seventh === 10) return 'aug7';
+  return base;
+}
+
+function buildChordName(root, quality) {
+  const names = {
+    'major':   root,
+    'minor':   root + 'm',
+    'dim':     root + '°',
+    'aug':     root + '+',
+    'maj7':    root + 'maj7',
+    '7':       root + '7',
+    'm7':      root + 'm7',
+    'mMaj7':   root + 'mMaj7',
+    'dim7':    root + '°7',
+    'm7b5':    root + 'ø7',
+    'augMaj7': root + '+maj7',
+    'aug7':    root + '+7',
+  };
+  return names[quality] || root + ' (' + quality + ')';
+}
+
+function getDiatonicChords(root, scaleName) {
+  const scaleIntervals = SCALES[scaleName].intervals;
+  if (!scaleIntervals || scaleIntervals.length < 3) return [];
+
+  const rootIdx = NOTES.indexOf(root);
+  const scaleNotes = scaleIntervals.map(i => (rootIdx + i) % 12);
+  const degree = scaleIntervals.length; // number of scale degrees
+
+  const chords = [];
+
+  for (let d = 0; d < degree; d++) {
+    const chordRoot = scaleNotes[d];
+    const chordRootName = NOTES[chordRoot];
+
+    // Stack thirds diatonically: 1, 3, 5, 7
+    const getNoteAtDegree = (offset) => scaleNotes[(d + offset) % degree];
+
+    const rootNote   = getNoteAtDegree(0);
+    const thirdNote  = getNoteAtDegree(2);
+    const fifthNote  = getNoteAtDegree(4);
+    const seventhNote = degree >= 7 ? getNoteAtDegree(6) : null;
+
+    // Intervals in semitones
+    const third  = (thirdNote  - rootNote + 12) % 12;
+    const fifth  = (fifthNote  - rootNote + 12) % 12;
+    const seventh = seventhNote !== null ? (seventhNote - rootNote + 12) % 12 : null;
+
+    let quality, chordNotes;
+    if (seventh !== null) {
+      quality = get7thQuality(third, fifth, seventh);
+      chordNotes = [NOTES[rootNote], NOTES[thirdNote], NOTES[fifthNote], NOTES[seventhNote]];
+    } else {
+      quality = getTriadQuality(third, fifth);
+      chordNotes = [NOTES[rootNote], NOTES[thirdNote], NOTES[fifthNote]];
+    }
+
+    const chordName = buildChordName(chordRootName, quality);
+
+    chords.push({
+      degree: d,
+      roman: ROMAN[d],
+      quality,
+      chordName,
+      root: chordRootName,
+      notes: chordNotes,
+    });
+  }
+
+  return chords;
+}
+
+function romanDisplay(roman, quality) {
+  // minor/dim = lowercase roman
+  const lower = ['minor','dim','m7','mMaj7','dim7','m7b5'];
+  return lower.includes(quality) ? roman.toLowerCase() : roman;
+}
+
+function qualityClass(quality) {
+  if (['major','maj7','7'].includes(quality)) return 'major-chord';
+  if (['minor','m7','mMaj7'].includes(quality)) return 'minor-chord';
+  if (['dim','dim7','m7b5'].includes(quality)) return 'dim-chord';
+  if (['aug','augMaj7','aug7'].includes(quality)) return 'aug-chord';
+  return 'other-chord';
+}
+
+// ─── VOICING ENGINE ────────────────────────────────────────────────────────────
+
+// For each string in current tuning, find all frets 0–17 that play a given note set
+// Returns voicings: arrays of {string, fret, note} — one per string used
+// Strategy: find compact shapes across 4-5 strings within a 4-fret window
+
+function noteIdx(name) { return NOTES.indexOf(name); }
+
+function findVoicings(chordNotes, tuning) {
+  // tuning: low→high (as stored in state.tuning)
+  // We work low→high for voicings
+  const strings = tuning; // low → high
+  const nStrings = strings.length;
+  const chordSet = new Set(chordNotes);
+  const rootNote = chordNotes[0];
+
+  // For each string, build list of frets (0–15) that land on a chord note
+  const options = strings.map(openNote => {
+    const results = [];
+    for (let f = 0; f <= 15; f++) {
+      const n = NOTES[(noteIdx(openNote) + f) % 12];
+      if (chordSet.has(n)) results.push({ fret: f, note: n });
+    }
+    return results;
+  });
+
+  const voicings = [];
+
+  // Try all combinations of 4-5 consecutive strings
+  for (let startStr = 0; startStr < nStrings; startStr++) {
+    for (let numStr = 4; numStr <= Math.min(5, nStrings - startStr); numStr++) {
+      const strRange = Array.from({length: numStr}, (_,i) => startStr + i);
+
+      // Get option lists for these strings
+      const strOptions = strRange.map(s => options[s]);
+
+      // Check if all strings have at least one option
+      if (strOptions.some(o => o.length === 0)) continue;
+
+      // Enumerate combinations (limit depth to avoid explosion)
+      function enumerate(depth, current) {
+        if (depth === numStr) {
+          const frets = current.map(x => x.fret);
+          const openFrets = frets.filter(f => f > 0);
+          if (openFrets.length === 0) return;
+          const minF = Math.min(...openFrets);
+          const maxF = Math.max(...frets);
+          const span = maxF - minF;
+          if (span > 4) return; // too wide
+
+          // Must include root on lowest or 2nd string of shape
+          const lowestNote = current[0].note;
+          const secondNote = current[1] ? current[1].note : null;
+          if (lowestNote !== rootNote && secondNote !== rootNote) return;
+
+          // Must cover all chord notes
+          const presentNotes = new Set(current.map(x => x.note));
+          const allPresent = chordNotes.every(n => presentNotes.has(n));
+          if (!allPresent) return;
+
+          voicings.push({
+            positions: strRange.map((s, i) => ({
+              stringIdx: s,
+              fret: current[i].fret,
+              note: current[i].note,
+            })),
+            minFret: minF,
+            maxFret: maxF,
+            span,
+          });
+          return;
+        }
+        for (const opt of strOptions[depth]) {
+          enumerate(depth + 1, [...current, opt]);
+        }
+      }
+      enumerate(0, []);
+    }
+  }
+
+  // Deduplicate by fret pattern
+  const seen = new Set();
+  const unique = voicings.filter(v => {
+    const key = v.positions.map(p => `${p.stringIdx}:${p.fret}`).join(',');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  // Sort by: prefer lower frets, then smaller span
+  unique.sort((a, b) => a.minFret - b.minFret || a.span - b.span);
+
+  return unique.slice(0, 6); // max 6 voicings
+}
+
+// Draw a mini fretboard SVG for a voicing
+function drawVoicingSVG(voicing, tuning, chordNotes) {
+  const positions = voicing.positions;
+  const nStrings = tuning.length;
+
+  // Determine fret window
+  const frets = positions.map(p => p.fret);
+  const openFrets = frets.filter(f => f > 0);
+  const minF = openFrets.length ? Math.min(...openFrets) : 1;
+  const maxF = Math.max(...frets, minF + 3);
+  const windowMin = Math.max(1, minF - 0);
+  const windowMax = Math.max(windowMin + 3, maxF);
+  const numFrets = windowMax - windowMin + 1;
+
+  const STR_SPACING = 22;
+  const FRET_SPACING = 34;
+  const PAD_L = 28;
+  const PAD_T = 20;
+  const PAD_B = 14;
+  const PAD_R = 14;
+  const W = PAD_L + nStrings * STR_SPACING + PAD_R;
+  const H = PAD_T + numFrets * FRET_SPACING + PAD_B;
+
+  const posMap = new Map(positions.map(p => [p.stringIdx, p]));
+  const rootNote = chordNotes[0];
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg" style="display:block">`;
+
+  // Nut or position marker
+  if (windowMin === 1) {
+    // Draw nut
+    svg += `<rect x="${PAD_L}" y="${PAD_T - 4}" width="${(nStrings - 1) * STR_SPACING}" height="5" rx="2" fill="#c8b890"/>`;
+  } else {
+    // Fret position number
+    svg += `<text x="${PAD_L - 6}" y="${PAD_T + 8}" text-anchor="end" font-size="9" fill="#6a6a80" font-family="JetBrains Mono,monospace">${windowMin}fr</text>`;
+  }
+
+  // Fret lines
+  for (let f = 0; f <= numFrets; f++) {
+    const y = PAD_T + f * FRET_SPACING;
+    svg += `<line x1="${PAD_L}" y1="${y}" x2="${PAD_L + (nStrings-1)*STR_SPACING}" y2="${y}" stroke="#3a3a50" stroke-width="1.5"/>`;
+  }
+
+  // String lines
+  for (let s = 0; s < nStrings; s++) {
+    const x = PAD_L + s * STR_SPACING;
+    const thick = 1 + (nStrings - 1 - s) * 0.3;
+    svg += `<line x1="${x}" y1="${PAD_T}" x2="${x}" y2="${PAD_T + numFrets * FRET_SPACING}" stroke="#5a4a38" stroke-width="${thick}"/>`;
+
+    // String name at bottom
+    const strNote = [...tuning].reverse()[s]; // display high→low reversed: actually tuning is low→high, display low on right
+    // tuning[0]=lowest string, we display strings as tuning reversed (highest on top)
+    // In our SVG let's keep: leftmost = string index 0 (lowest), matches tuning array
+  }
+
+  // String name labels at bottom
+  for (let s = 0; s < nStrings; s++) {
+    const x = PAD_L + s * STR_SPACING;
+    const openN = tuning[s];
+    svg += `<text x="${x}" y="${H - 2}" text-anchor="middle" font-size="8" fill="#4a4a60" font-family="JetBrains Mono,monospace">${openN}</text>`;
+  }
+
+  // Notes
+  positions.forEach(p => {
+    const x = PAD_L + p.stringIdx * STR_SPACING;
+    const fretInWindow = p.fret - windowMin + 1; // 1-based within window
+    const y = PAD_T + (fretInWindow - 0.5) * FRET_SPACING;
+    const isRoot = p.note === rootNote;
+    const fill = isRoot ? '#e03030' : '#d4850a';
+    const glow = isRoot ? 'filter:drop-shadow(0 0 4px #e03030)' : '';
+
+    if (p.fret === 0) {
+      // Open string: circle above nut
+      svg += `<circle cx="${x}" cy="${PAD_T - 10}" r="6" fill="none" stroke="${fill}" stroke-width="1.5"/>`;
+      svg += `<text x="${x}" y="${PAD_T - 6}" text-anchor="middle" dominant-baseline="middle" font-size="6" fill="${fill}" font-family="JetBrains Mono,monospace" font-weight="600">${p.note}</text>`;
+    } else {
+      svg += `<circle cx="${x}" cy="${y}" r="9" fill="${fill}" style="${glow}"/>`;
+      svg += `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" font-size="7" fill="${isRoot ? '#fff' : '#000'}" font-family="JetBrains Mono,monospace" font-weight="700">${p.note}</text>`;
+    }
+  });
+
+  // X marks for muted strings (strings in range but not used)
+  const usedStrings = new Set(positions.map(p => p.stringIdx));
+  const minUsed = Math.min(...positions.map(p => p.stringIdx));
+  const maxUsed = Math.max(...positions.map(p => p.stringIdx));
+  for (let s = 0; s < nStrings; s++) {
+    if (!usedStrings.has(s) && s >= minUsed && s <= maxUsed) {
+      const x = PAD_L + s * STR_SPACING;
+      svg += `<text x="${x}" y="${PAD_T - 8}" text-anchor="middle" font-size="10" fill="#4a4a60" font-family="JetBrains Mono,monospace">×</text>`;
+    }
+  }
+
+  svg += `</svg>`;
+  return svg;
+}
+
+// ─── POPUP LOGIC ───────────────────────────────────────────────────────────────
+
+let activeCard = null;
+
+function openVoicingPopup(chord, cardEl) {
+  const popup = document.getElementById('voicingPopup');
+  const title = document.getElementById('popupTitle');
+  const subtitle = document.getElementById('popupSubtitle');
+  const list = document.getElementById('voicingsList');
+
+  title.textContent = chord.chordName;
+  subtitle.textContent = chord.notes.join(' · ');
+  list.innerHTML = '';
+
+  // Mark active card
+  if (activeCard) activeCard.classList.remove('active-card');
+  activeCard = cardEl;
+  cardEl.classList.add('active-card');
+
+  const voicings = findVoicings(chord.notes, state.tuning);
+
+  if (voicings.length === 0) {
+    list.innerHTML = '<div class="no-voicings">No se encontraron voicings en el rango 0-15.</div>';
+  } else {
+    const labels = ['Posición I','Posición II','Posición III','Posición IV','Posición V','Posición VI'];
+    voicings.forEach((v, i) => {
+      const item = document.createElement('div');
+      item.className = 'voicing-item';
+      const fretRange = v.minFret === v.maxFret ? `Traste ${v.minFret}` : `Trastes ${v.minFret}–${v.maxFret}`;
+      item.innerHTML = `
+        <div class="voicing-label">${labels[i] || 'Posición ' + (i+1)} · ${fretRange}</div>
+        ${drawVoicingSVG(v, state.tuning, chord.notes)}
+      `;
+      list.appendChild(item);
+    });
+  }
+
+  // Position popup near card
+  const rect = cardEl.getBoundingClientRect();
+  const popupW = 360;
+  const popupH = 420;
+  let left = rect.left + rect.width / 2 - popupW / 2;
+  let top = rect.top - popupH - 8;
+
+  if (top < 8) top = rect.bottom + 8;
+  if (left < 8) left = 8;
+  if (left + popupW > window.innerWidth - 8) left = window.innerWidth - popupW - 8;
+  if (top + popupH > window.innerHeight - 8) top = window.innerHeight - popupH - 8;
+
+  popup.style.left = left + 'px';
+  popup.style.top = top + 'px';
+  popup.classList.add('visible');
+}
+
+function closePopup() {
+  document.getElementById('voicingPopup').classList.remove('visible');
+  if (activeCard) { activeCard.classList.remove('active-card'); activeCard = null; }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('popupClose').addEventListener('click', closePopup);
+  document.addEventListener('click', e => {
+    const popup = document.getElementById('voicingPopup');
+    if (!popup.contains(e.target) && !e.target.closest('.chord-card')) closePopup();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closePopup(); });
+});
+
+function renderChords() {
+  const grid = document.getElementById('chordsGrid');
+  grid.innerHTML = '';
+
+  const scaleIntervals = SCALES[state.scale].intervals;
+  if (!scaleIntervals || scaleIntervals.length < 3) {
+    grid.innerHTML = '<div class="no-chords">No diatonic chords available for this scale.</div>';
+    return;
+  }
+
+  const chords = getDiatonicChords(state.root, state.scale);
+  const scaleNotes = getScaleNotes(state.root, state.scale);
+
+  chords.forEach(chord => {
+    const card = document.createElement('div');
+    card.className = 'chord-card';
+
+    const degreeNames = ['Tonic','Supertonic','Mediant','Subdominant','Dominant','Submediant','Leading Tone','Subtonic'];
+    const degreeName = degreeNames[chord.degree] || ('Degree ' + (chord.degree + 1));
+
+    const notesHTML = chord.notes.map(n =>
+      n === state.root
+        ? `<span>${n}</span>`
+        : n
+    ).join(' – ');
+
+    card.innerHTML = `
+      <div class="chord-degree">${degreeName}</div>
+      <div class="chord-roman ${qualityClass(chord.quality)}">${romanDisplay(chord.roman, chord.quality)}</div>
+      <div class="chord-name">${chord.chordName}</div>
+      <div class="chord-notes">${notesHTML}</div>
+    `;
+
+    card.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (activeCard === card) { closePopup(); return; }
+      openVoicingPopup(chord, card);
+    });
+
+    grid.appendChild(card);
+  });
+}
+
+// ─── ARPEGGIO RIFF PATTERNS ────────────────────────────────────────────────────
+
+let riffSelectedChord = 0; // index into diatonic chords
+
+// Find the best fret on a given string for a note, within a window
+function findFretForNote(stringOpen, targetNote, minFret = 0, maxFret = 17) {
+  const openIdx = noteIdx(stringOpen);
+  for (let f = minFret; f <= maxFret; f++) {
+    if (NOTES[(openIdx + f) % 12] === targetNote) return f;
+  }
+  return null;
+}
+
+// Find lowest fret position for a note on a string starting at minFret
+function findFretForNoteFrom(stringOpen, targetNote, minFret = 0) {
+  return findFretForNote(stringOpen, targetNote, minFret, minFret + 24);
+}
+
+// Build a tab string line: e.g. "D#|---14---16---14---"
+function tabLine(stringName, events, totalSteps) {
+  // events: [{step, fret}] step 0-based
+  const cells = Array(totalSteps).fill('--');
+  events.forEach(e => {
+    const s = String(e.fret !== null ? e.fret : '-');
+    cells[e.step] = s.length === 1 ? '-' + s : s;
+  });
+  const line = cells.join('-');
+  return `${stringName.padStart(2)}|${line}-|`;
+}
+
+// Generate tab representation for a pattern
+// strings: tuning low→high, pattern: array of {stringIdx (0=low), noteName, beat}
+function generateTab(pattern, tuning, totalBeats) {
+  // Group by string
+  const byString = {};
+  tuning.forEach((_, i) => { byString[i] = []; });
+  pattern.forEach(p => {
+    if (p.stringIdx >= 0 && p.stringIdx < tuning.length) {
+      byString[p.stringIdx].push({ step: p.beat, fret: p.fret });
+    }
+  });
+
+  // Display strings high→low (reverse)
+  const nStr = tuning.length;
+  const lines = [];
+  for (let s = nStr - 1; s >= 0; s--) {
+    const strName = tuning[s];
+    const events = byString[s] || [];
+    lines.push(tabLine(strName, events, totalBeats));
+  }
+  return lines.join('\n');
+}
+
+// Core: given a chord (root + notes array), tuning, build multiple arpeggio patterns
+function buildRiffPatterns(chord, tuning) {
+  const root = chord.root;
+  const notes = chord.notes; // e.g. ['E','G','B','D']
+  const nStr = tuning.length;
+  const patterns = [];
+
+  // Helper: find best fret for note on string, preferring range [lo, hi]
+  const fret = (strIdx, noteName, lo = 0, hi = 17) => {
+    const f = findFretForNote(tuning[strIdx], noteName, lo, hi);
+    return f;
+  };
+
+  // ── PATTERN 1: Power Chord Arpeggio (1-5-8) ──────────────────────────────
+  // Classic metalcore: root on low string, 5th, octave, cascade up then down
+  {
+    const r = fret(0, root, 0, 12);
+    if (r !== null) {
+      const fifth = notes.find((_, i) => {
+        const iv = (noteIdx(notes[i]) - noteIdx(root) + 12) % 12;
+        return iv === 7;
+      }) || notes[1];
+      const f5 = fret(1, fifth, r - 2, r + 4);
+      const oct = fret(2, root, r - 2, r + 5);
+
+      if (f5 !== null && oct !== null) {
+        // Pattern: R-5-8-5-R-5-8-5 (8th notes x8)
+        const pat = [
+          { stringIdx: 0, fret: r,   beat: 0 },
+          { stringIdx: 1, fret: f5,  beat: 1 },
+          { stringIdx: 2, fret: oct, beat: 2 },
+          { stringIdx: 1, fret: f5,  beat: 3 },
+          { stringIdx: 0, fret: r,   beat: 4 },
+          { stringIdx: 1, fret: f5,  beat: 5 },
+          { stringIdx: 2, fret: oct, beat: 6 },
+          { stringIdx: 1, fret: f5,  beat: 7 },
+        ];
+        patterns.push({
+          name: 'Power Chord Cascade',
+          type: 'Power 5th · 8ths',
+          badge: 'R-5-8',
+          hint: 'Palm mute en las 2 primeras cuerdas. Picking alternado.',
+          tab: generateTab(pat, tuning, 8),
+        });
+      }
+    }
+  }
+
+  // ── PATTERN 2: Triad Sweep Up ─────────────────────────────────────────────
+  // Sweep picking: 3 strings, root-3rd-5th ascending
+  {
+    const r   = fret(0, notes[0], 0, 14);
+    const t   = notes[1] ? fret(1, notes[1], 0, 14) : null;
+    const fif = notes[2] ? fret(2, notes[2], 0, 14) : null;
+    const octR = fret(3, notes[0], 0, 14);
+
+    if (r !== null && t !== null && fif !== null) {
+      const pat = [
+        { stringIdx: 0, fret: r,    beat: 0 },
+        { stringIdx: 1, fret: t,    beat: 1 },
+        { stringIdx: 2, fret: fif,  beat: 2 },
+        ...(octR !== null ? [{ stringIdx: 3, fret: octR, beat: 3 }] : []),
+        { stringIdx: 2, fret: fif,  beat: 4 },
+        { stringIdx: 1, fret: t,    beat: 5 },
+        { stringIdx: 0, fret: r,    beat: 6 },
+      ];
+      patterns.push({
+        name: 'Triad Sweep',
+        type: 'Sweep picking · 3-4 cuerdas',
+        badge: '1-3-5',
+        hint: 'Sweep down en subida, sweep up en bajada. Muñeca relajada.',
+        tab: generateTab(pat, tuning, 7),
+      });
+    }
+  }
+
+  // ── PATTERN 3: 7th Arpeggio (metalcore clean) ────────────────────────────
+  // 4-note arpeggio: R-3-5-7, as in the reference tabs (groups of 4 over 2 strings)
+  if (notes.length >= 4) {
+    const r   = fret(1, notes[0], 0, 15);
+    const t   = fret(2, notes[1], 0, 15);
+    const fif = fret(2, notes[2], 0, 15);
+    const sev = fret(3, notes[3], 0, 15);
+    const r2  = fret(3, notes[0], 0, 15);
+
+    if (r !== null && t !== null && sev !== null) {
+      // Pattern like the reference: R-3-5-7-5-3 repeating
+      const pat = [
+        { stringIdx: 1, fret: r,   beat: 0 },
+        { stringIdx: 2, fret: t,   beat: 1 },
+        { stringIdx: 2, fret: fif !== null ? fif : t, beat: 2 },
+        { stringIdx: 3, fret: sev, beat: 3 },
+        { stringIdx: 2, fret: fif !== null ? fif : t, beat: 4 },
+        { stringIdx: 2, fret: t,   beat: 5 },
+        { stringIdx: 1, fret: r,   beat: 6 },
+        ...(r2 !== null ? [{ stringIdx: 3, fret: r2, beat: 7 }] : []),
+      ];
+      patterns.push({
+        name: '7th Arpeggio',
+        type: 'Clean riff · 16ths',
+        badge: '1-3-5-7',
+        hint: 'Picking alternado estricto. Deja resonar (let ring). Referencia: estilo Periphery/ERRA.',
+        tab: generateTab(pat, tuning, 8),
+      });
+    }
+  }
+
+  // ── PATTERN 4: Open-String Pedal Tone ────────────────────────────────────
+  // Metalcore staple: open low string as pedal, melody on higher strings
+  {
+    const openStr = tuning[0]; // lowest string open
+    const openNote = openStr;
+    const pedal = 0; // open string
+
+    // melody: chord notes on strings 2-3
+    const mel1 = notes[0] ? fret(2, notes[0], 0, 15) : null;
+    const mel2 = notes[1] ? fret(2, notes[1], 0, 15) : null;
+    const mel3 = notes[2] ? fret(3, notes[2], 0, 15) : null;
+
+    if (mel1 !== null) {
+      const pat = [
+        { stringIdx: 0, fret: pedal, beat: 0 },
+        { stringIdx: 2, fret: mel1,  beat: 1 },
+        { stringIdx: 0, fret: pedal, beat: 2 },
+        ...(mel2 !== null ? [{ stringIdx: 2, fret: mel2, beat: 3 }] : []),
+        { stringIdx: 0, fret: pedal, beat: 4 },
+        ...(mel3 !== null ? [{ stringIdx: 3, fret: mel3, beat: 5 }] : []),
+        { stringIdx: 0, fret: pedal, beat: 6 },
+        { stringIdx: 2, fret: mel1,  beat: 7 },
+      ];
+      patterns.push({
+        name: 'Pedal Open + Melody',
+        type: 'Open pedal · 8ths',
+        badge: 'PEDAL',
+        hint: `Cuerda abierta (${openNote}) como pedal. Palm mute en la cuerda baja. Estilo Architects/Spiritbox.`,
+        tab: generateTab(pat, tuning, 8),
+      });
+    }
+  }
+
+  // ── PATTERN 5: 9th Extension Arpeggio ────────────────────────────────────
+  // Add the 9th (2nd) for a lush metalcore clean tone
+  {
+    const rootIdxN = noteIdx(root);
+    const ninth = NOTES[(rootIdxN + 2) % 12]; // major 9th
+    const r    = fret(0, notes[0], 0, 14);
+    const fif  = notes[2] ? fret(1, notes[2], 0, 14) : null;
+    const oct  = fret(2, notes[0], 0, 14);
+    const nin  = fret(3, ninth, 0, 14);
+    const fif2 = notes[2] ? fret(3, notes[2], 0, 14) : null;
+
+    if (r !== null && fif !== null && nin !== null) {
+      const pat = [
+        { stringIdx: 0, fret: r,    beat: 0 },
+        { stringIdx: 1, fret: fif,  beat: 1 },
+        { stringIdx: 2, fret: oct !== null ? oct : fret(2, notes[1] || notes[0], 0, 14), beat: 2 },
+        { stringIdx: 3, fret: nin,  beat: 3 },
+        { stringIdx: 3, fret: fif2 !== null ? fif2 : nin, beat: 4 },
+        { stringIdx: 2, fret: oct !== null ? oct : fret(2, notes[1] || notes[0], 0, 14), beat: 5 },
+        { stringIdx: 1, fret: fif,  beat: 6 },
+        { stringIdx: 0, fret: r,    beat: 7 },
+      ];
+      patterns.push({
+        name: '9th Extension',
+        type: 'Extended chord · 16ths',
+        badge: '1-5-8-9',
+        hint: `Añade la 9ª (${ninth}) para sonido más abierto y moderno. Estilo TesseracT/Intervals.`,
+        tab: generateTab(pat, tuning, 8),
+      });
+    }
+  }
+
+  // ── PATTERN 6: Two-string gallop (metalcore rhythm) ──────────────────────
+  // Gallop: 16th-16th-8th on two strings alternating
+  {
+    const r  = fret(0, notes[0], 0, 12);
+    const f5 = notes[2] ? fret(1, notes[2], 0, 12) : null;
+
+    if (r !== null && f5 !== null) {
+      // Gallop = short-short-long: beat 0,1 = 16ths, beat 2 = 8th
+      const pat = [
+        { stringIdx: 0, fret: r,  beat: 0 },
+        { stringIdx: 1, fret: f5, beat: 1 },
+        { stringIdx: 0, fret: r,  beat: 2 },
+        { stringIdx: 0, fret: r,  beat: 3 },
+        { stringIdx: 1, fret: f5, beat: 4 },
+        { stringIdx: 0, fret: r,  beat: 5 },
+        { stringIdx: 0, fret: r,  beat: 6 },
+        { stringIdx: 1, fret: f5, beat: 7 },
+      ];
+      patterns.push({
+        name: 'Gallop Rhythm',
+        type: 'Power chord · gallop',
+        badge: 'GALLOP',
+        hint: 'Patrón galope: corta-corta-larga. Palm mute fuerte en cuerda baja. Clásico metalcore.',
+        tab: generateTab(pat, tuning, 8),
+      });
+    }
+  }
+
+  return patterns;
+}
+
+// ── RENDER RIFF SECTION ──────────────────────────────────────────────────────
+
+function renderRiffChordTabs() {
+  const tabs = document.getElementById('riffChordTabs');
+  tabs.innerHTML = '';
+  const chords = getDiatonicChords(state.root, state.scale);
+  if (!chords.length) return;
+
+  chords.forEach((chord, i) => {
+    const b = document.createElement('div');
+    b.className = 'riff-chord-tab' + (i === riffSelectedChord ? ' active' : '');
+    b.textContent = chord.chordName;
+    b.onclick = () => {
+      riffSelectedChord = i;
+      document.querySelectorAll('.riff-chord-tab').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      renderRiffPatterns();
+    };
+    tabs.appendChild(b);
+  });
+}
+
+function renderRiffPatterns() {
+  const grid = document.getElementById('riffPatternsGrid');
+  grid.innerHTML = '';
+
+  const chords = getDiatonicChords(state.root, state.scale);
+  if (!chords.length) return;
+
+  const chord = chords[Math.min(riffSelectedChord, chords.length - 1)];
+  const patterns = buildRiffPatterns(chord, state.tuning);
+
+  if (!patterns.length) {
+    grid.innerHTML = '<div class="no-chords">No se pudieron generar patrones para este acorde y afinación.</div>';
+    return;
+  }
+
+  patterns.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'riff-pattern-card';
+    card.innerHTML = `
+      <div class="riff-pattern-header">
+        <div>
+          <div class="riff-pattern-name">${p.name}</div>
+          <div class="riff-pattern-type">${p.type}</div>
+        </div>
+        <div class="riff-pattern-badge">${p.badge}</div>
+      </div>
+      <div class="tab-display">${p.tab}</div>
+      <div class="riff-pattern-notes">${p.hint}</div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// ─── GALOPE PATTERNS ENGINE ────────────────────────────────────────────────────
+
+let galopeFilters = { level: 'all', type: 'all', string: 0 };
+
+// Build a single tab line: stringName + fret events in 16-step grid (one bar 4/4 in 16ths)
+// events: array of {step:0-15, val:'0'|'5'|'x'|number, pm:bool}
+// PM blocks are shown as dashes under the tab
+function galopeTabLine(strName, events, steps = 16) {
+  // Each step = 2 chars wide  e.g. "0-" "5-" "--" "x-"
+  let line = strName.padStart(2) + '|';
+  for (let i = 0; i < steps; i++) {
+    const ev = events.find(e => e.step === i);
+    if (ev) {
+      const v = String(ev.val);
+      line += v.length === 1 ? v + '-' : v;
+    } else {
+      line += '--';
+    }
+  }
+  line += '|';
+  return line;
+}
+
+// PM line: marks where palm mute is active
+function galopePMLine(pmSteps, steps = 16, label = 'P.M') {
+  let line = '  |';
+  let inPM = false;
+  for (let i = 0; i < steps; i++) {
+    const on = pmSteps.includes(i);
+    if (on && !inPM) { line += '~-'; inPM = true; }
+    else if (on && inPM) { line += '~~'; }
+    else if (!on && inPM) { line += '-|'; inPM = false; }
+    else { line += '  '; }
+  }
+  if (inPM) line += '-|';
+  else line += ' ';
+  return line;
+}
+
+// Build full tab block for a galope pattern
+// stringRoots: tuning array (low->high), rootStrIdx: which string is the root
+// pattern: array of {strOffset:0=root string, step:0-15, val, pm}
+function buildGalopeTab(pattern, tuning, rootStrIdx, rootFret) {
+  const nStr = tuning.length;
+  const steps = 16;
+
+  // Collect events per string (by absolute string index, 0=lowest)
+  const byStr = {};
+  for (let i = 0; i < nStr; i++) byStr[i] = [];
+
+  const pmSteps = [];
+
+  pattern.forEach(ev => {
+    const absStr = rootStrIdx + ev.strOffset;
+    if (absStr < 0 || absStr >= nStr) return;
+
+    // Compute actual fret
+    let fretVal;
+    if (ev.val === 'open') {
+      fretVal = 0;
+    } else if (ev.val === 'root') {
+      fretVal = rootFret;
+    } else if (ev.val === 'root+2') {
+      fretVal = rootFret + 2;
+    } else if (ev.val === 'root+3') {
+      fretVal = rootFret + 3;
+    } else if (ev.val === 'root+5') {
+      fretVal = rootFret + 5; // 5th
+    } else if (ev.val === 'root+7') {
+      fretVal = rootFret + 7;
+    } else if (ev.val === 'mute') {
+      fretVal = 'x';
+    } else {
+      fretVal = ev.val;
+    }
+
+    byStr[absStr].push({ step: ev.step, val: fretVal });
+    if (ev.pm) pmSteps.push(ev.step);
+  });
+
+  // Render high→low
+  const lines = [];
+  // PM line at top
+  const uniquePM = [...new Set(pmSteps)].sort((a,b)=>a-b);
+  if (uniquePM.length) lines.push(galopePMLine(uniquePM, steps));
+
+  for (let s = nStr - 1; s >= 0; s--) {
+    lines.push(galopeTabLine(tuning[s], byStr[s] || [], steps));
+  }
+
+  return lines.join('\n');
+}
+
+// All galope patterns (abstract, fret-relative)
+// strOffset: 0 = root string, +1 = one string higher, -1 = one lower
+const GALOPE_PATTERNS = [
+  // ── BÁSICOS ──────────────────────────────────────────────────────────────
+  {
+    id: 'classic_gallop',
+    name: 'Classic Gallop',
+    sub: '16th-16th-8th × 4',
+    level: 'basic', type: 'pm',
+    badges: ['pm'],
+    hint: 'El galope clásico del metalcore. 2 corcheas + 1 negra. Palm mute constante.',
+    pattern: [
+      // Beat 1: 16-16-8
+      {strOffset:0,step:0,val:'root',pm:true},{strOffset:0,step:1,val:'root',pm:true},{strOffset:0,step:2,val:'root',pm:true},{strOffset:0,step:3,val:'root',pm:true},
+      // Beat 2
+      {strOffset:0,step:4,val:'root',pm:true},{strOffset:0,step:5,val:'root',pm:true},{strOffset:0,step:6,val:'root',pm:true},{strOffset:0,step:7,val:'root',pm:true},
+      // Beat 3
+      {strOffset:0,step:8,val:'root',pm:true},{strOffset:0,step:9,val:'root',pm:true},{strOffset:0,step:10,val:'root',pm:true},{strOffset:0,step:11,val:'root',pm:true},
+      // Beat 4
+      {strOffset:0,step:12,val:'root',pm:true},{strOffset:0,step:13,val:'root',pm:true},{strOffset:0,step:14,val:'root',pm:true},{strOffset:0,step:15,val:'root',pm:true},
+    ],
+    // Override with real gallop rhythm
+    customTab: (tuning, rootStrIdx, rf) => {
+      const s = tuning[rootStrIdx];
+      const r = rf;
+      // Galope: 8-16-16 (reversed gallop / chug), repeat x4
+      // Steps in 16ths: beat = 4 steps
+      // Pattern per beat: [0]=8th(2steps) [2]=16th [3]=16th
+      const events = [
+        {step:0,val:r},{step:2,val:r},{step:3,val:r},
+        {step:4,val:r},{step:6,val:r},{step:7,val:r},
+        {step:8,val:r},{step:10,val:r},{step:11,val:r},
+        {step:12,val:r},{step:14,val:r},{step:15,val:r},
+      ];
+      const pm = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15];
+      const lines = [];
+      lines.push(galopePMLine(pm,16));
+      for(let i=tuning.length-1;i>=0;i--) {
+        lines.push(galopeTabLine(tuning[i], i===rootStrIdx?events:[], 16));
+      }
+      return lines.join('\n');
+    }
+  },
+  {
+    id: 'reverse_gallop',
+    name: 'Reverse Gallop',
+    sub: '8th-16th-16th × 4',
+    level: 'basic', type: 'pm',
+    badges: ['pm'],
+    hint: 'Galope invertido. Empieza con nota larga y termina con 2 rápidas. Más pesado.',
+    customTab: (tuning, rootStrIdx, rf) => {
+      const events = [
+        {step:0,val:rf},{step:1,val:rf},{step:2,val:rf},{step:3,val:rf},
+        {step:4,val:rf},{step:5,val:rf},{step:6,val:rf},{step:7,val:rf},
+        {step:8,val:rf},{step:9,val:rf},{step:10,val:rf},{step:11,val:rf},
+        {step:12,val:rf},{step:13,val:rf},{step:14,val:rf},{step:15,val:rf},
+      ];
+      // reverse: long-short-short → steps 0,0,1 per beat (8th=2steps, 16th, 16th)
+      // but we display all 16 hits as groups 2-1-1
+      const rev = [
+        {step:0,val:rf},{step:2,val:rf},{step:3,val:rf},
+        {step:4,val:rf},{step:6,val:rf},{step:7,val:rf},
+        {step:8,val:rf},{step:10,val:rf},{step:11,val:rf},
+        {step:12,val:rf},{step:14,val:rf},{step:15,val:rf},
+      ];
+      // Actually reverse gallop = short-short-long: 16-16-8
+      const revG = [
+        {step:0,val:rf},{step:1,val:rf},{step:2,val:rf},
+        {step:4,val:rf},{step:5,val:rf},{step:6,val:rf},
+        {step:8,val:rf},{step:9,val:rf},{step:10,val:rf},
+        {step:12,val:rf},{step:13,val:rf},{step:14,val:rf},
+      ];
+      const pm = Array.from({length:16},(_,i)=>i);
+      const lines = [galopePMLine(pm,16)];
+      for(let i=tuning.length-1;i>=0;i--) lines.push(galopeTabLine(tuning[i],i===rootStrIdx?revG:[],16));
+      return lines.join('\n');
+    }
+  },
+  {
+    id: 'open_gallop_1',
+    name: 'Open Pedal Gallop',
+    sub: 'Cuerda abierta + nota + galope',
+    level: 'basic', type: 'open',
+    badges: ['pm','open'],
+    hint: 'Alterna la cuerda abierta con la nota del riff. Como en la tab 3 de referencia (0-0-nota-0).',
+    customTab: (tuning, rootStrIdx, rf) => {
+      // Pattern: open-open-root-open × 4 (like the reference tabs)
+      const events = [
+        {step:0,val:0},{step:1,val:0},{step:2,val:rf},{step:3,val:0},
+        {step:4,val:0},{step:5,val:0},{step:6,val:rf},{step:7,val:0},
+        {step:8,val:0},{step:9,val:0},{step:10,val:rf},{step:11,val:0},
+        {step:12,val:0},{step:13,val:0},{step:14,val:rf},{step:15,val:0},
+      ];
+      const pm = Array.from({length:16},(_,i)=>i);
+      const lines = [galopePMLine(pm,16)];
+      for(let i=tuning.length-1;i>=0;i--) lines.push(galopeTabLine(tuning[i],i===rootStrIdx?events:[],16));
+      return lines.join('\n');
+    }
+  },
+
+  // ── MEDIOS ───────────────────────────────────────────────────────────────
+  {
+    id: 'chug_break',
+    name: 'Chug & Break',
+    sub: 'PM denso + silencio + acento',
+    level: 'mid', type: 'mixed',
+    badges: ['pm','alt'],
+    hint: 'Chugs rápidos en los 3 primeros beats, silencio en beat 4 y acento final. Crea tensión.',
+    customTab: (tuning, rootStrIdx, rf) => {
+      const ev = [
+        // Beat 1: 4 x 16ths
+        {step:0,val:rf},{step:1,val:rf},{step:2,val:rf},{step:3,val:rf},
+        // Beat 2: gallop
+        {step:4,val:rf},{step:5,val:rf},{step:6,val:rf},
+        // Beat 3: reverse gallop
+        {step:8,val:rf},{step:10,val:rf},{step:11,val:rf},
+        // Beat 4: single accent (8th note on beat 4)
+        {step:14,val:rf},
+      ];
+      const pm = [0,1,2,3,4,5,6,8,9,10,11];
+      const lines = [galopePMLine(pm,16)];
+      for(let i=tuning.length-1;i>=0;i--) lines.push(galopeTabLine(tuning[i],i===rootStrIdx?ev:[],16));
+      return lines.join('\n');
+    }
+  },
+  {
+    id: 'open_chug_syncopated',
+    name: 'Syncopated Open',
+    sub: 'Síncopa con abierta y PM',
+    level: 'mid', type: 'open',
+    badges: ['pm','open','alt'],
+    hint: 'Nota abierta en los contratiempos. Crea sensación de síncopa. Estilo Spiritbox / Wage War.',
+    customTab: (tuning, rootStrIdx, rf) => {
+      // open on offbeats (steps 1,3,5,7...), root on beats (0,4,8,12)
+      const ev = [
+        {step:0,val:rf},{step:1,val:0},{step:2,val:rf},{step:3,val:0},
+        {step:4,val:rf},{step:5,val:0},{step:6,val:rf},{step:7,val:0},
+        {step:8,val:rf},{step:9,val:0},{step:10,val:rf},{step:11,val:0},
+        {step:12,val:rf},{step:13,val:0},{step:14,val:rf},{step:15,val:0},
+      ];
+      const pm = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15];
+      const lines = [galopePMLine(pm,16)];
+      for(let i=tuning.length-1;i>=0;i--) lines.push(galopeTabLine(tuning[i],i===rootStrIdx?ev:[],16));
+      return lines.join('\n');
+    }
+  },
+  {
+    id: 'two_string_gallop',
+    name: 'Two String Gallop',
+    sub: 'Galope entre 2 cuerdas',
+    level: 'mid', type: 'mixed',
+    badges: ['pm','alt'],
+    hint: 'Alterna entre la cuerda raíz y la cuerda superior (5ª). Da un sonido más grande. Estilo Parkway Drive.',
+    customTab: (tuning, rootStrIdx, rf) => {
+      const above = rootStrIdx + 1 < tuning.length ? rootStrIdx + 1 : rootStrIdx;
+      const fAbove = findFretForNote(tuning[above], tuning[rootStrIdx], rf - 2, rf + 4) ?? rf + 2;
+      const evRoot = [
+        {step:0,val:rf},{step:2,val:rf},{step:4,val:rf},{step:6,val:rf},
+        {step:8,val:rf},{step:10,val:rf},{step:12,val:rf},{step:14,val:rf},
+      ];
+      const evAbove = [
+        {step:1,val:fAbove},{step:3,val:fAbove},{step:5,val:fAbove},{step:7,val:fAbove},
+        {step:9,val:fAbove},{step:11,val:fAbove},{step:13,val:fAbove},{step:15,val:fAbove},
+      ];
+      const pm = Array.from({length:16},(_,i)=>i);
+      const lines = [galopePMLine(pm,16)];
+      for(let i=tuning.length-1;i>=0;i--) {
+        const ev = i===rootStrIdx ? evRoot : (i===above ? evAbove : []);
+        lines.push(galopeTabLine(tuning[i],ev,16));
+      }
+      return lines.join('\n');
+    }
+  },
+  {
+    id: 'pm_burst_open_accent',
+    name: 'Burst + Open Accent',
+    sub: '16th burst + cuerda abierta',
+    level: 'mid', type: 'open',
+    badges: ['pm','open'],
+    hint: 'Ráfagas de 16ths con PM y cuerda abierta como acento. Como en la tab 2 de referencia.',
+    customTab: (tuning, rootStrIdx, rf) => {
+      const ev = [
+        // burst x3 + open
+        {step:0,val:rf},{step:1,val:rf},{step:2,val:rf},{step:3,val:0},
+        {step:4,val:rf},{step:5,val:rf},{step:6,val:rf},{step:7,val:0},
+        {step:8,val:rf},{step:9,val:rf},{step:10,val:0},
+        {step:12,val:rf},{step:13,val:rf},{step:14,val:rf},{step:15,val:0},
+      ];
+      const pm = [0,1,2,4,5,6,8,9,12,13,14];
+      const lines = [galopePMLine(pm,16)];
+      for(let i=tuning.length-1;i>=0;i--) lines.push(galopeTabLine(tuning[i],i===rootStrIdx?ev:[],16));
+      return lines.join('\n');
+    }
+  },
+  {
+    id: 'halfbar_pm_halfbar_open',
+    name: 'Half PM / Half Open',
+    sub: '2 beats PM + 2 beats abierta',
+    level: 'mid', type: 'mixed',
+    badges: ['pm','open'],
+    hint: 'Primeros 2 beats apagados, últimos 2 con resonancia. Crea dinámica en el riff.',
+    customTab: (tuning, rootStrIdx, rf) => {
+      const ev = [
+        {step:0,val:rf},{step:1,val:rf},{step:2,val:rf},{step:3,val:rf},
+        {step:4,val:rf},{step:5,val:rf},{step:6,val:rf},{step:7,val:rf},
+        {step:8,val:rf},{step:9,val:rf},{step:10,val:rf},{step:11,val:rf},
+        {step:12,val:rf},{step:13,val:rf},{step:14,val:rf},{step:15,val:rf},
+      ];
+      // PM only on first 8 steps
+      const pm = [0,1,2,3,4,5,6,7];
+      const lines = [galopePMLine(pm,16)];
+      for(let i=tuning.length-1;i>=0;i--) lines.push(galopeTabLine(tuning[i],i===rootStrIdx?ev:[],16));
+      return lines.join('\n');
+    }
+  },
+
+  // ── AVANZADOS ─────────────────────────────────────────────────────────────
+  {
+    id: 'quintuplet_feel',
+    name: 'Odd Grouping (3+3+2)',
+    sub: 'Agrupación 3-3-2 en 4/4',
+    level: 'adv', type: 'pm',
+    badges: ['pm','odd'],
+    hint: 'Agrupación asimétrica 3+3+2 dentro del compás 4/4. Sensación rara, muy metalcore moderno. Meshuggah-ish.',
+    customTab: (tuning, rootStrIdx, rf) => {
+      // 3+3+2 = 8 16th notes per half bar → full bar = 3+3+2+3+3+2 but 16 steps
+      // We do 3+3+2+3+3+2 = 16 ✓
+      const accents = [0,3,6,8,11,14]; // accent positions
+      const ev = Array.from({length:16},(_,i) => ({step:i, val: accents.includes(i) ? rf+2 : rf}));
+      const pm = Array.from({length:16},(_,i)=>i);
+      const lines = [galopePMLine(pm,16)];
+      for(let i=tuning.length-1;i>=0;i--) lines.push(galopeTabLine(tuning[i],i===rootStrIdx?ev:[],16));
+      return lines.join('\n');
+    }
+  },
+  {
+    id: 'gallop_melody_high',
+    name: 'Gallop + Melody',
+    sub: 'PM bajo + melodía cuerdas altas',
+    level: 'adv', type: 'mixed',
+    badges: ['pm','open','alt'],
+    hint: 'Galope en cuerda baja con palmute + notas melódicas en cuerdas altas. Estilo Architects / Erra.',
+    customTab: (tuning, rootStrIdx, rf) => {
+      const melStr1 = Math.min(rootStrIdx + 2, tuning.length - 1);
+      const melStr2 = Math.min(rootStrIdx + 3, tuning.length - 1);
+      const fMel1 = findFretForNote(tuning[melStr1], tuning[rootStrIdx], 0, 14) ?? 7;
+      const fMel2 = findFretForNote(tuning[melStr2], tuning[rootStrIdx], 0, 14) ?? 5;
+
+      const evRoot = [
+        {step:0,val:rf},{step:1,val:rf},{step:2,val:rf},
+        {step:4,val:rf},{step:5,val:rf},{step:6,val:rf},
+        {step:8,val:rf},{step:9,val:rf},{step:10,val:rf},
+        {step:12,val:rf},{step:13,val:rf},{step:14,val:rf},
+      ];
+      const evMel1 = [{step:3,val:fMel1},{step:7,val:fMel1},{step:11,val:fMel1}];
+      const evMel2 = [{step:15,val:fMel2}];
+      const pm = [0,1,2,4,5,6,8,9,10,12,13,14];
+      const lines = [galopePMLine(pm,16)];
+      for(let i=tuning.length-1;i>=0;i--) {
+        const ev = i===rootStrIdx ? evRoot : i===melStr1 ? evMel1 : i===melStr2 ? evMel2 : [];
+        lines.push(galopeTabLine(tuning[i],ev,16));
+      }
+      return lines.join('\n');
+    }
+  },
+  {
+    id: 'open_gallop_chords',
+    name: 'Power Chord Stabs',
+    sub: 'PM + stabs de power chord',
+    level: 'adv', type: 'mixed',
+    badges: ['pm','alt'],
+    hint: 'Chugs de PM intercalados con stabs de power chord (raíz + 5ª). Enorme y pesado.',
+    customTab: (tuning, rootStrIdx, rf) => {
+      const above = Math.min(rootStrIdx + 1, tuning.length - 1);
+      const fFifth = findFretForNote(tuning[above], tuning[rootStrIdx], rf-3, rf+5) ?? rf+2;
+      const evRoot = [
+        {step:0,val:rf},{step:1,val:rf},{step:2,val:rf},{step:3,val:rf},
+        {step:4,val:rf},{step:5,val:rf},
+        {step:8,val:rf},{step:9,val:rf},{step:10,val:rf},{step:11,val:rf},
+        {step:12,val:rf},{step:13,val:rf},
+      ];
+      // Power chord stabs on beats 2& and 4&
+      const evRootStab = [{step:6,val:rf+2},{step:14,val:rf+2}];
+      const evFifth    = [{step:6,val:fFifth},{step:7,val:fFifth},{step:14,val:fFifth},{step:15,val:fFifth}];
+      const pm = [0,1,2,3,4,5,8,9,10,11,12,13];
+      const lines = [galopePMLine(pm,16)];
+      for(let i=tuning.length-1;i>=0;i--) {
+        const ev = i===rootStrIdx ? [...evRoot,...evRootStab] : i===above ? evFifth : [];
+        lines.push(galopeTabLine(tuning[i],ev,16));
+      }
+      return lines.join('\n');
+    }
+  },
+  {
+    id: 'djent_pattern',
+    name: 'Djent Grid',
+    sub: '16ths full con acentos djent',
+    level: 'adv', type: 'pm',
+    badges: ['pm','odd'],
+    hint: 'Grid de 16ths completo con acentos en posiciones no convencionales. Meshuggah / Periphery.',
+    customTab: (tuning, rootStrIdx, rf) => {
+      // Djent pattern: accent on 0,3,6,9,11,13 (uneven feel)
+      const accPos = [0,3,6,9,11,13];
+      const ev = Array.from({length:16},(_,i)=>({step:i,val: accPos.includes(i) ? rf : (i%2===0 ? rf : 'x')}))
+        .filter(e=>e.val!=='x' || true);
+      // Simplified: all 16 hits but accents are full note, others muted-ish (same fret = guitarist accent with attack)
+      const djent = [
+        {step:0,val:rf+2},{step:1,val:rf},{step:2,val:rf},{step:3,val:rf+2},
+        {step:4,val:rf},{step:5,val:rf},{step:6,val:rf+2},{step:7,val:rf},
+        {step:8,val:rf},{step:9,val:rf+2},{step:10,val:rf},{step:11,val:rf+2},
+        {step:12,val:rf},{step:13,val:rf+2},{step:14,val:rf},{step:15,val:rf},
+      ];
+      const pm = Array.from({length:16},(_,i)=>i);
+      const lines = [galopePMLine(pm,16)];
+      for(let i=tuning.length-1;i>=0;i--) lines.push(galopeTabLine(tuning[i],i===rootStrIdx?djent:[],16));
+      return lines.join('\n');
+    }
+  },
+  {
+    id: 'open_drop_gallop',
+    name: 'Drop Open Gallop',
+    sub: 'Drop chord (2 cuerdas) + open',
+    level: 'adv', type: 'open',
+    badges: ['pm','open'],
+    hint: 'Aprovecha que en afinación Drop puedes tocar un power chord con 1 dedo. Galope con drop chord + cuerda abierta.',
+    customTab: (tuning, rootStrIdx, rf) => {
+      const above = Math.min(rootStrIdx + 1, tuning.length - 1);
+      // Drop chord: same fret on 2 strings
+      const evRoot  = [
+        {step:0,val:rf},{step:1,val:rf},{step:2,val:0},{step:3,val:rf},
+        {step:4,val:rf},{step:5,val:rf},{step:6,val:0},{step:7,val:rf},
+        {step:8,val:rf},{step:9,val:0},{step:10,val:rf},{step:11,val:rf},
+        {step:12,val:rf},{step:13,val:0},{step:14,val:rf},{step:15,val:rf},
+      ];
+      const evAbove = [
+        {step:0,val:rf},{step:1,val:rf},{step:3,val:rf},
+        {step:4,val:rf},{step:5,val:rf},{step:7,val:rf},
+        {step:8,val:rf},{step:10,val:rf},{step:11,val:rf},
+        {step:12,val:rf},{step:14,val:rf},{step:15,val:rf},
+      ];
+      const pm = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15];
+      const lines = [galopePMLine(pm,16)];
+      for(let i=tuning.length-1;i>=0;i--) {
+        const ev = i===rootStrIdx ? evRoot : i===above ? evAbove : [];
+        lines.push(galopeTabLine(tuning[i],ev,16));
+      }
+      return lines.join('\n');
+    }
+  },
+];
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+
+function buildGalopeStringFilter() {
+  const el = document.getElementById('galopeStringFilter');
+  el.innerHTML = '';
+  state.tuning.forEach((note, i) => {
+    const b = document.createElement('button');
+    b.className = 'gbtn' + (i === galopeFilters.string ? ' active' : '');
+    b.textContent = note + (i === 0 ? ' (low)' : i === state.tuning.length-1 ? ' (high)' : '');
+    b.onclick = () => {
+      galopeFilters.string = i;
+      document.querySelectorAll('#galopeStringFilter .gbtn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      renderGalopePatterns();
+    };
+    el.appendChild(b);
+  });
+}
+
+function renderGalopePatterns() {
+  const grid = document.getElementById('galopeGrid');
+  grid.innerHTML = '';
+
+  const rootStrIdx = galopeFilters.string;
+  const openNote = state.tuning[rootStrIdx];
+
+  // Find fret for scale root on selected string
+  const rf = findFretForNote(openNote, state.root, 0, 14) ?? 0;
+
+  const filtered = GALOPE_PATTERNS.filter(p => {
+    if (galopeFilters.level !== 'all' && p.level !== galopeFilters.level) return false;
+    if (galopeFilters.type !== 'all' && p.type !== galopeFilters.type) return false;
+    return true;
+  });
+
+  if (!filtered.length) {
+    grid.innerHTML = '<div class="no-chords">No hay patrones para los filtros seleccionados.</div>';
+    return;
+  }
+
+  filtered.forEach(p => {
+    const tabContent = p.customTab
+      ? p.customTab(state.tuning, rootStrIdx, rf)
+      : buildGalopeTab(p.pattern, state.tuning, rootStrIdx, rf);
+
+    const badgeHTML = p.badges.map(b => {
+      const labels = {pm:'P.M.',open:'Open',alt:'Alternado',odd:'Asimétrico'};
+      const cls = {pm:'gbadge-pm',open:'gbadge-open',alt:'gbadge-alt',odd:'gbadge-odd'};
+      return `<span class="galope-badge ${cls[b]||'gbadge-pm'}">${labels[b]||b}</span>`;
+    }).join('');
+
+    const levelColor = {basic:'#6060a0',mid:'#a060e0',adv:'#e060a0'}[p.level]||'#a060e0';
+    const levelLabel = {basic:'Básico',mid:'Medio',adv:'Avanzado'}[p.level]||p.level;
+
+    const card = document.createElement('div');
+    card.className = 'galope-card';
+    card.innerHTML = `
+      <div class="galope-card-header">
+        <div>
+          <div class="galope-card-name">${p.name}</div>
+          <div class="galope-card-sub">${p.sub}</div>
+        </div>
+        <div class="galope-badges">
+          <span class="galope-badge" style="background:#0d0d18;border:1px solid ${levelColor};color:${levelColor}">${levelLabel}</span>
+          ${badgeHTML}
+        </div>
+      </div>
+      <div class="galope-tab">${tabContent}</div>
+      <div class="galope-legend"><b>Raíz:</b> ${state.root} (traste ${rf} en ${openNote}) &nbsp;|&nbsp; <b>P.M.</b> = Palm Mute &nbsp;|&nbsp; <span>0</span> = cuerda abierta</div>
+      <div class="galope-hint">${p.hint}</div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function initGalopeFilters() {
+  document.querySelectorAll('#galopeLevelFilter .gbtn').forEach(b => {
+    b.onclick = () => {
+      galopeFilters.level = b.dataset.level;
+      document.querySelectorAll('#galopeLevelFilter .gbtn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      renderGalopePatterns();
+    };
+  });
+  document.querySelectorAll('#galopeTypeFilter .gbtn').forEach(b => {
+    b.onclick = () => {
+      galopeFilters.type = b.dataset.type;
+      document.querySelectorAll('#galopeTypeFilter .gbtn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      renderGalopePatterns();
+    };
+  });
+}
+
+function renderAll() {
+  renderFretNumbers();
+  renderInlays();
+  renderFretboard();
+  renderScaleInfo();
+  renderChords();
+  renderRiffChordTabs();
+  renderRiffPatterns();
+  buildGalopeStringFilter();
+  renderGalopePatterns();
+}
+
+// ─── CONTROLS ──────────────────────────────────────────────────────────────────
+function buildNoteSelector() {
+  const el = document.getElementById('noteSelector');
+  NOTES.forEach(n => {
+    const b = document.createElement('button');
+    b.className = 'btn' + (n === state.root ? ' active' : '');
+    b.textContent = n;
+    b.onclick = () => {
+      state.root = n;
+      document.querySelectorAll('#noteSelector .btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      renderFretboard();
+      renderScaleInfo();
+      renderChords();
+      riffSelectedChord = 0;
+      renderRiffChordTabs();
+      renderRiffPatterns();
+      renderGalopePatterns();
+    };
+    el.appendChild(b);
+  });
+}
+
+function buildScaleSelector() {
+  const el = document.getElementById('scaleSelector');
+  Object.keys(SCALES).forEach(s => {
+    const b = document.createElement('button');
+    b.className = 'btn' + (s === state.scale ? ' active' : '');
+    b.textContent = s;
+    b.onclick = () => {
+      state.scale = s;
+      document.querySelectorAll('#scaleSelector .btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      renderFretboard();
+      renderScaleInfo();
+      renderChords();
+      riffSelectedChord = 0;
+      renderRiffChordTabs();
+      renderRiffPatterns();
+      renderGalopePatterns();
+    };
+    el.appendChild(b);
+  });
+}
+
+function buildTuningSelector() {
+  const el = document.getElementById('tuningSelector');
+  Object.entries(TUNINGS).forEach(([name, tuning]) => {
+    const b = document.createElement('button');
+    b.className = 'btn' + (name === state.tuningName ? ' active' : '');
+    b.title = tuning.join(' ');
+    b.textContent = name;
+    b.onclick = () => {
+      state.tuning = [...tuning];
+      state.tuningName = name;
+      document.querySelectorAll('#tuningSelector .btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      renderFretboard();
+      renderRiffPatterns();
+      galopeFilters.string = 0;
+      buildGalopeStringFilter();
+      renderGalopePatterns();
+    };
+    el.appendChild(b);
+  });
+}
+
+// ─── INIT ──────────────────────────────────────────────────────────────────────
+buildNoteSelector();
+buildScaleSelector();
+buildTuningSelector();
+initGalopeFilters();
+renderAll();
+</script>
+</body>
+</html>
